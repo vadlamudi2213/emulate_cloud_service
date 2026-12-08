@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="A demonstration of cloud networking using Mininet, Open vSwitch, NAT, GitHub and Render.">
+  <title>Cloud Networking | Project Demonstration</title>
+  <style>
+    :root {
+      --bg: #071426;
+      --panel: #10243d;
+      --panel-light: #142d4a;
+      --text: #edf5ff;
+      --muted: #a9bbd1;
+      --accent: #48d6c6;
+      --accent2: #68a8ff;
+      --line: rgba(176, 207, 240, .15);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--text);
+      background: radial-gradient(ellipse at 75% 5%, #15365a 0, transparent 35%), var(--bg);
+      line-height: 1.6;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { width: min(1100px, 90%); margin: auto; }
+    header {
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(7, 20, 38, .92);
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(10px);
+    }
+    nav { min-height: 70px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .brand { font-size: 1.05rem; font-weight: 800; letter-spacing: .3px; }
+    .brand span { color: var(--accent); }
+    .nav-links { display: flex; gap: 25px; color: var(--muted); font-size: .92rem; }
+    .nav-links a:hover { color: var(--accent); }
+    .hero { padding: 95px 0 80px; }
+    .eyebrow { color: var(--accent); text-transform: uppercase; letter-spacing: 2px; font-size: .78rem; font-weight: 700; }
+    h1 { max-width: 760px; margin: 16px 0; font-size: clamp(2.5rem, 6vw, 4.7rem); line-height: 1.08; letter-spacing: -2px; }
+    h1 span { color: var(--accent); }
+    .hero p { max-width: 650px; color: var(--muted); font-size: 1.12rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 13px; margin-top: 30px; }
+    .button { display: inline-block; padding: 12px 20px; border-radius: 8px; font-weight: 700; font-size: .92rem; }
+    .primary { background: var(--accent); color: #06202a; }
+    .secondary { border: 1px solid var(--line); color: var(--text); }
+    .section { padding: 68px 0; }
+    .section-heading { max-width: 680px; margin-bottom: 30px; }
+    h2 { margin: 0 0 10px; font-size: clamp(1.8rem, 4vw, 2.5rem); letter-spacing: -.7px; }
+    .section-heading p, .muted { color: var(--muted); }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .card { background: linear-gradient(145deg, var(--panel-light), var(--panel)); border: 1px solid var(--line); border-radius: 14px; padding: 24px; }
+    .icon { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 10px; background: rgba(72,214,198,.12); color: var(--accent); font-size: 1.25rem; margin-bottom: 15px; }
+    .card h3 { margin: 0 0 8px; font-size: 1.08rem; }
+    .card p { color: var(--muted); margin: 0; font-size: .94rem; }
+    .topology-wrap { background: rgba(16,36,61,.72); border: 1px solid var(--line); border-radius: 16px; padding: 30px 20px; overflow-x: auto; }
+    .topology { min-width: 590px; display: flex; align-items: center; justify-content: center; gap: 12px; }
+    .node { min-width: 105px; text-align: center; padding: 17px 10px; background: #173653; border: 1px solid rgba(104,168,255,.4); border-radius: 12px; }
+    .node strong { display: block; color: var(--text); }
+    .node small { color: var(--muted); }
+    .host { border-color: rgba(72,214,198,.55); background: #123b43; }
+    .nat { border-color: rgba(255,196,107,.5); background: #3c3428; }
+    .connector { color: var(--accent); font-size: 1.4rem; font-weight: 700; }
+    .caption { color: var(--muted); text-align: center; margin: 18px 0 0; font-size: .88rem; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+    .steps { list-style: none; padding: 0; margin: 0; counter-reset: step; }
+    .steps li { counter-increment: step; position: relative; padding: 0 0 20px 48px; color: var(--muted); }
+    .steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: rgba(72,214,198,.14); color: var(--accent); font-weight: 700; }
+    .steps strong { display: block; color: var(--text); margin-bottom: 3px; }
+    .tech { display: flex; flex-wrap: wrap; gap: 10px; }
+    .tag { padding: 8px 13px; border: 1px solid var(--line); border-radius: 30px; color: #c8d9ec; background: rgba(255,255,255,.03); font-size: .9rem; }
+    .callout { padding: 28px; border-radius: 15px; background: linear-gradient(110deg, rgba(72,214,198,.13), rgba(104,168,255,.12)); border: 1px solid rgba(72,214,198,.22); }
+    footer { margin-top: 35px; padding: 27px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: .88rem; }
+    footer .container { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    @media (max-width: 760px) {
+      .nav-links { gap: 12px; font-size: .82rem; }
+      .grid { grid-template-columns: 1fr; }
+      .two-col { grid-template-columns: 1fr; }
+      .hero { padding: 70px 0 55px; }
+      h1 { letter-spacing: -1px; }
+    }
+    @media (max-width: 430px) {
+      nav { align-items: flex-start; flex-direction: column; justify-content: center; padding: 14px 0; }
+      .nav-links { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <nav class="container" aria-label="Main navigation">
+      <a class="brand" href="#home">CLOUD<span>NET</span></a>
+      <div class="nav-links">
+        <a href="#about">About</a>
+        <a href="#topology">Topology</a>
+        <a href="#workflow">Workflow</a>
+        <a href="#technology">Technology</a>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero container" id="home">
+      <div class="eyebrow">Task 3 · Cloud Networking</div>
+      <h1>Connecting networks.<br><span>Enabling the cloud.</span></h1>
+      <p>A practical demonstration of a software-defined network built with Mininet, connected to the internet through NAT, and linked to a website deployed on Render.</p>
+      <div class="actions">
+        <a class="button primary" href="#topology">Explore the topology</a>
+        <a class="button secondary" href="#workflow">View project workflow</a>
+      </div>
+    </section>
+
+    <section class="section container" id="about">
+      <div class="section-heading">
+        <div class="eyebrow">Project overview</div>
+        <h2>What is this project about?</h2>
+        <p>This project demonstrates how a small virtual network can be created, connected and tested. A host inside Mininet accesses a publicly deployed static website, showing communication between a simulated network and an external cloud-hosted service.</p>
+      </div>
+      <div class="grid">
+        <article class="card"><div class="icon">⌘</div><h3>Virtual network</h3><p>Build a network of hosts and switches using Mininet and Open vSwitch.</p></article>
+        <article class="card"><div class="icon">⇄</div><h3>Internet connectivity</h3><p>Configure NAT so that a Mininet host can reach external internet services.</p></article>
+        <article class="card"><div class="icon">☁</div><h3>Cloud deployment</h3><p>Publish a static website through GitHub and Render, then access it from the virtual network.</p></article>
+      </div>
+    </section>
+
+    <section class="section container" id="topology">
+      <div class="section-heading">
+        <div class="eyebrow">Network design</div>
+        <h2>Proposed network topology</h2>
+        <p>The demonstration uses two end hosts and three virtual switches. NAT provides a route from the Mininet network to external services.</p>
+      </div>
+      <div class="topology-wrap">
+        <div class="topology" role="img" aria-label="H1 and H2 connect to switch S1, followed by switches S2 and S3, then NAT for internet access">
+          <div class="node host"><strong>H1</strong><small>Host 1</small></div>
+          <div class="connector">↔</div>
+          <div class="node"><strong>S1</strong><small>Switch 1</small></div>
+          <div class="connector">↔</div>
+          <div class="node"><strong>S2</strong><small>Switch 2</small></div>
+          <div class="connector">↔</div>
+          <div class="node"><strong>S3</strong><small>Switch 3</small></div>
+          <div class="connector">↔</div>
+          <div class="node nat"><strong>NAT</strong><small>Internet</small></div>
+        </div>
+        <p class="caption">H2 is also connected to S1. The diagram is a conceptual overview; the final script follows the assignment's topology figure.</p>
+      </div>
+    </section>
+
+    <section class="section container" id="workflow">
+      <div class="section-heading">
+        <div class="eyebrow">Implementation</div>
+        <h2>How the demonstration works</h2>
+        <p>The project follows a simple sequence from network creation to cloud website access.</p>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <h3>Implementation steps</h3>
+          <ol class="steps">
+            <li><strong>Create the topology</strong>Configure two hosts and three switches in Mininet.</li>
+            <li><strong>Enable external access</strong>Configure NAT and verify connectivity from H1.</li>
+            <li><strong>Deploy the website</strong>Store the HTML page in GitHub and deploy it on Render.</li>
+            <li><strong>Test from H1</strong>Use XTerm with Lynx or cURL to access the deployed page.</li>
+          </ol>
+        </div>
+        <div class="card">
+          <h3>Expected outcome</h3>
+          <p class="muted">The H1 host should be able to reach the internet and retrieve the publicly hosted project website. Connectivity can be demonstrated with command-line tools and captured in terminal screenshots.</p>
+          <div style="height:18px"></div>
+          <div class="callout">
+            <strong style="color:var(--accent)">Demonstration goal</strong>
+            <p class="muted" style="margin-bottom:0">Show that a host in a software-defined virtual network can access an externally deployed cloud website.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section container" id="technology">
+      <div class="section-heading">
+        <div class="eyebrow">Tools and platforms</div>
+        <h2>Technology stack</h2>
+        <p>Lightweight tools are used to build, deploy and test the demonstration.</p>
+      </div>
+      <div class="tech">
+        <span class="tag">Ubuntu 22.04</span><span class="tag">Python 3</span><span class="tag">Mininet</span><span class="tag">Open vSwitch</span><span class="tag">NAT</span><span class="tag">XTerm</span><span class="tag">HTML &amp; CSS</span><span class="tag">Git &amp; GitHub</span><span class="tag">Render</span><span class="tag">Lynx / cURL</span>
+      </div>
+    </section>
+
+    <section class="section container">
+      <div class="callout">
+        <div class="eyebrow">Conclusion</div>
+        <h2>From a virtual host to a cloud website</h2>
+        <p class="muted" style="margin-bottom:0">This project brings together network emulation, internet connectivity and static website hosting in one practical cloud networking demonstration.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container"><span>Cloud Networking Demonstration</span><span>Academic project · Task 3</span></div>
+  </footer>
+</body>
+</html>
